@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.desktopcat.server.fund.FundDao">
+  <insert id="ensureDefinition">INSERT INTO fund_definition(fund_code,name) VALUES(#{code},#{name}) ON CONFLICT DO NOTHING</insert>
+  <insert id="addWatch">
+    INSERT INTO fund_watch(user_id,fund_code) VALUES(#{user},#{code})
+    ON CONFLICT(user_id,fund_code) DO UPDATE SET enabled=true,removed_at=NULL
+  </insert>
+  <select id="watches" resultType="com.desktopcat.server.fund.FundModels$WatchRow">
+    SELECT w.fund_code,coalesce(a.payload-&gt;&gt;'fundName',f.name) AS name,w.enabled,w.created_at,
+           w.last_error,w.last_checked_at,a.report_date,a.version,a.payload-&gt;&gt;'summary' AS summary,
+           a.payload-&gt;&gt;'fundType' AS fund_type,a.updated_at AS published_at
+    FROM fund_watch w JOIN fund_definition f USING(fund_code)
+    LEFT JOIN LATERAL(SELECT * FROM fund_analysis a WHERE a.user_id=w.user_id AND a.fund_code=w.fund_code
+       ORDER BY report_date DESC LIMIT 1) a ON true
+    WHERE w.user_id=#{user} AND w.removed_at IS NULL
+    <if test="code != null">AND w.fund_code=#{code}</if>
+    ORDER BY w.created_at,w.fund_code
+  </select>
+  <select id="lockWatch" resultType="string">
+    SELECT fund_code FROM fund_watch WHERE user_id=#{user} AND fund_code=#{code} AND removed_at IS NULL FOR UPDATE
+  </select>
+  <update id="toggle">UPDATE fund_watch SET enabled=#{enabled} WHERE user_id=#{user} AND fund_code=#{code} AND removed_at IS NULL</update>
+  <update id="remove">UPDATE fund_watch SET enabled=false,removed_at=CURRENT_TIMESTAMP WHERE user_id=#{user} AND fund_code=#{code} AND removed_at IS NULL</update>
+  <select id="report" resultType="com.desktopcat.server.fund.FundModels$ReportRow">
+    SELECT fund_code,report_date,version,request_id,payload::text AS payload,updated_at FROM fund_analysis
+    WHERE user_id=#{user} AND fund_code=#{code}
+    <if test="date != null">AND report_date=#{date}</if>
+    ORDER BY report_date DESC LIMIT 1
+  </select>
+  <select id="dates" resultType="java.time.LocalDate">
+    SELECT report_date FROM fund_analysis WHERE user_id=#{user} AND fund_code=#{code} ORDER BY report_date DESC LIMIT 60
+  </select>
+  <insert id="insertReport">
+    INSERT INTO fund_analysis(user_id,fund_code,report_date,request_id,payload)
+    VALUES(#{user},#{code},#{date},#{request},#{payload}::jsonb) ON CONFLICT DO NOTHING
+  </insert>
+  <update id="updateReport">
+    UPDATE fund_analysis SET payload=#{payload}::jsonb,request_id=#{request},version=version+1,updated_at=CURRENT_TIMESTAMP
+    WHERE user_id=#{user} AND fund_code=#{code} AND report_date=#{date} AND version=#{version}
+  </update>
+  <update id="checked">
+    UPDATE fund_watch SET last_checked_at=CURRENT_TIMESTAMP,last_error=#{error}
+    WHERE user_id=#{user} AND fund_code=#{code} AND removed_at IS NULL
+  </update>
+</mapper>

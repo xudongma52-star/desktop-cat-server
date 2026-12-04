@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.desktopcat.server.agent.dao.AgentRunDao">
+  <sql id="columns">run_id::text AS run_id, user_id, instruction, status,
+    messages::text AS messages_json, checkpoint::text AS checkpoint_json,
+    result::text AS result_json, error, version, created_at, updated_at</sql>
+  <insert id="insert">
+    INSERT INTO agent_run(run_id,user_id,instruction,status,messages,checkpoint,result)
+    VALUES (CAST(#{runId} AS uuid),#{userId},#{instruction},#{status},
+      CAST(#{messagesJson} AS jsonb),CAST(#{checkpointJson} AS jsonb),CAST(#{resultJson} AS jsonb))
+  </insert>
+  <select id="selectById" resultType="com.desktopcat.server.agent.dao.AgentRunDO">
+    SELECT <include refid="columns"/> FROM agent_run
+    WHERE user_id=#{userId} AND run_id=CAST(#{runId} AS uuid)
+  </select>
+  <select id="selectRecent" resultType="com.desktopcat.server.agent.dao.AgentRunDO">
+    SELECT <include refid="columns"/> FROM agent_run WHERE user_id=#{userId}
+    ORDER BY created_at DESC,run_id DESC LIMIT 30
+  </select>
+  <update id="update">
+    UPDATE agent_run SET status=#{status}, messages=CAST(#{messagesJson} AS jsonb),
+      checkpoint=CAST(#{checkpointJson} AS jsonb),result=CAST(#{resultJson} AS jsonb),
+      error=#{error},version=version+1,updated_at=CURRENT_TIMESTAMP
+    WHERE user_id=#{userId} AND run_id=CAST(#{runId} AS uuid) AND version=#{version}
+  </update>
+</mapper>

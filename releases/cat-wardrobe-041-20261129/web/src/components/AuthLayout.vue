@@ -1,0 +1,63 @@
+<script setup lang="ts">
+import BrandMark from "./BrandMark.vue"
+import { computed, ref } from 'vue'
+import AuthDayScene from './AuthDayScene.vue'
+
+defineProps<{
+  title: string
+  description?: string
+}>()
+
+type SceneKey = 'morning' | 'afternoon' | 'dusk' | 'night'
+
+const scenePhase = ref<SceneKey>('morning')
+const sceneCopies: Record<SceneKey, { title: string }> = {
+  morning: { title: '清晨好。' },
+  afternoon: { title: '中午。' },
+  dusk: { title: '天快黑了。' },
+  night: { title: '晚安。' },
+}
+const sceneCopy = computed(() => sceneCopies[scenePhase.value])
+</script>
+
+<template>
+  <div class="auth-page">
+    <aside class="auth-scene" :class="`auth-scene--${scenePhase}`">
+      <div class="auth-scene-backdrops" aria-hidden="true">
+        <span class="backdrop-morning"></span>
+        <span class="backdrop-afternoon"></span>
+        <span class="backdrop-dusk"></span>
+        <span class="backdrop-night"></span>
+      </div>
+
+      <RouterLink class="auth-brand" to="/" aria-label="饼干墩墩首页">
+        <span class="brand-mark" aria-hidden="true"><BrandMark />
+        </span>
+        <span>饼干墩墩</span>
+      </RouterLink>
+
+      <div class="auth-scene-copy">
+        <Transition name="scene-copy" mode="out-in">
+          <div :key="scenePhase">
+            <h2>{{ sceneCopy.title }}</h2>
+                  </div>
+        </Transition>
+      </div>
+
+      <AuthDayScene @phase-change="scenePhase = $event" />
+    </aside>
+
+    <section class="auth-card">
+      <header class="auth-heading">
+        <h1>{{ title }}</h1>
+        <p v-if="description">{{ description }}</p>
+      </header>
+
+      <slot />
+
+      <footer class="auth-card-footer">
+        <slot name="footer" />
+      </footer>
+    </section>
+  </div>
+</template>

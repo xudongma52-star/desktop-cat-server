@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.desktopcat.server.agent.dao.AgentToolExecutionDao">
+  <insert id="insert">
+    INSERT INTO agent_tool_execution(execution_id,run_id,user_id,tool_call_id,tool_name,arguments,status)
+    VALUES (CAST(#{executionId} AS uuid),CAST(#{runId} AS uuid),#{userId},#{toolCallId},
+      #{toolName},CAST(#{argumentsJson} AS jsonb),#{status})
+  </insert>
+  <select id="selectByRunId" resultType="com.desktopcat.server.agent.dao.AgentToolExecutionDO">
+    SELECT execution_id::text AS execution_id,run_id::text AS run_id,user_id,tool_call_id,
+      tool_name,arguments::text AS arguments_json,status,result::text AS result_json,created_at,updated_at
+    FROM agent_tool_execution WHERE user_id=#{userId} AND run_id=CAST(#{runId} AS uuid)
+    ORDER BY created_at,execution_id
+  </select>
+  <update id="updateResult">
+    UPDATE agent_tool_execution SET status=#{status},result=CAST(#{resultJson} AS jsonb),updated_at=CURRENT_TIMESTAMP
+    WHERE user_id=#{userId} AND run_id=CAST(#{runId} AS uuid)
+      AND execution_id=CAST(#{executionId} AS uuid) AND status='RUNNING'
+  </update>
+</mapper>

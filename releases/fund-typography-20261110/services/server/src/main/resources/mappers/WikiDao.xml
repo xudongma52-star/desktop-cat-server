@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.desktopcat.server.wiki.WikiDao">
+  <sql id="stale">
+    EXISTS(SELECT 1 FROM wiki_source s JOIN personal_record r ON r.record_id=s.source_record_id AND r.user_id=s.user_id
+           WHERE s.page_record_id=w.record_id AND s.user_id=w.user_id AND r.version &lt;> s.source_version)
+  </sql>
+  <sql id="blocked">
+    EXISTS(SELECT 1 FROM wiki_source s JOIN personal_record r ON r.record_id=s.source_record_id AND r.user_id=s.user_id
+           WHERE s.page_record_id=w.record_id AND s.user_id=w.user_id AND (r.deleted_at IS NOT NULL OR NOT r.rag_enabled))
+  </sql>
+  <sql id="pageColumns">
+    p.record_id, w.project, w.slug, w.kind, coalesce(p.title,'未命名文章') AS title,
+    ${body} AS content,
+    p.rag_enabled AS shared, p.version, p.updated_at,
+    <include refid="stale"/> AS stale, <include refid="blocked"/> AS blocked, w.compiled, p.record_type
+  </sql>
+  <select id="pages" resultType="com.desktopcat.server.wiki.WikiModels$PageRow">
+    SELECT <include refid="pageColumns"><property name="body" value="left(p.content,180)"/></include> FROM wiki_page w JOIN personal_record p
+      ON p.record_id=w.record_id AND p.user_id=w.user_id
+    WHERE w.user_id=#{userId} AND p.deleted_at IS NULL
+    <if test="project != null">AND w.project=#{project}</if>
+    ORDER BY w.project, CASE w.kind WHEN 'OVERVIEW' THEN 0 WHEN 'STATUS' THEN 1 WHEN 'TOPIC' THEN 2 ELSE 3 END, w.slug
+  </select>
+  <select id="page" resultType="com.desktopcat.server.wiki.WikiModels$PageRow">
+    SELECT <include refid="pageColumns"><property name="body" value="p.content"/></include> FROM wiki_page w JOIN personal_record p
+      ON p.record_id=w.record_id AND p.user_id=w.user_id
+    WHERE w.user_id=#{userId} AND w.record_id=#{recordId} AND p.deleted_at IS NULL
+  </select>
+  <insert id="insertPage">
+    INSERT INTO wiki_page(user_id,record_id,project,slug,kind) VALUES(#{userId},#{recordId},#{project},#{slug},#{kind})
+  </insert>
+  <update id="updateMetadata">
+    UPDATE wiki_page SET slug=#{slug},kind=#{kind} WHERE user_id=#{userId} AND record_id=#{recordId}
+  </update>
+  <select id="pathExists" resultType="boolean">
+    SELECT EXISTS(SELECT 1 FROM wiki_page WHERE user_id=#{userId} AND project=#{project} AND slug=#{slug} AND record_id &lt;> #{exceptId})
+  </select>
+  <select id="sources" resultType="com.desktopcat.server.wiki.WikiModels$SourceRow">
+    SELECT r.record_id, r.title, s.source_version, r.version AS current_version,
+      (r.deleted_at IS NULL AND r.rag_enabled) AS available
+    FROM wiki_source s JOIN personal_record r ON r.user_id=s.user_id AND r.record_id=s.source_record_id
+    WHERE s.user_id=#{userId} AND s.page_record_id=#{recordId} ORDER BY r.record_id
+  </select>
+  <delete id="deleteSources">DELETE FROM wiki_source WHERE user_id=#{userId} AND page_record_id=#{recordId}</delete>
+  <delete id="deleteMetadata">DELETE FROM wiki_page WHERE user_id=#{userId} AND record_id=#{recordId}</delete>
+  <select id="unavailablePageIds" resultType="long">
+    SELECT w.record_id FROM wiki_page w WHERE w.user_id=#{userId}
+      AND ((<include refid="stale"/>) OR (<include refid="blocked"/>))
+  </select>
+  <insert id="addSource">
+    INSERT INTO wiki_source(user_id,page_record_id,source_record_id,source_version) VALUES(#{userId},#{recordId},#{sourceId},#{version})
+  </insert>
+  <select id="sourceOptions" resultType="com.desktopcat.server.wiki.WikiModels$SourceOption">
+    SELECT r.record_id,r.title,left(r.content,120) AS excerpt,r.version FROM personal_record r
+    WHERE r.user_id=#{userId} AND r.deleted_at IS NULL AND r.rag_enabled
+    <if test="query != null and query != ''">AND (position(lower(#{query}) in lower(coalesce(r.title,'') || ' ' || r.content)) > 0)</if>
+    ORDER BY r.updated_at DESC,r.record_id DESC LIMIT 50
+  </select>
+  <!-- A project grants access only to its enabled, current pages and explicitly linked sources. -->
+  <sql id="visible">
+    FROM personal_record p WHERE p.user_id=#{userId} AND p.deleted_at IS NULL AND p.rag_enabled AND (
+      EXISTS(SELECT 1 FROM wiki_page w WHERE w.user_id=p.user_id AND w.record_id=p.record_id AND w.project=#{project}
+        AND NOT (<include refid="stale"/>) AND NOT (<include refid="blocked"/>))
+      OR EXISTS(SELECT 1 FROM wiki_source s JOIN wiki_page w ON w.record_id=s.page_record_id AND w.user_id=s.user_id
+        JOIN personal_record parent ON parent.record_id=w.record_id AND parent.user_id=w.user_id
+        WHERE s.user_id=p.user_id AND s.source_record_id=p.record_id AND w.project=#{project}
+          AND parent.deleted_at IS NULL AND parent.rag_enabled)
+    )
+  </sql>
+  <select id="candidates" resultType="long">SELECT p.record_id <include refid="visible"/> ORDER BY p.record_id</select>
+  <select id="visibleRecord" resultType="boolean">
+    SELECT EXISTS(SELECT 1 <include refid="visible"/> AND p.record_id=#{recordId})
+  </select>
+  <sql id="libraryVisible">
+    FROM personal_record p WHERE p.user_id=#{userId} AND p.deleted_at IS NULL AND p.rag_enabled
+    AND NOT EXISTS(SELECT 1 FROM wiki_page w WHERE w.user_id=p.user_id AND w.record_id=p.record_id
+      AND ((<include refid="stale"/>) OR (<include refid="blocked"/>)))
+  </sql>
+  <select id="libraryCandidates" resultType="long">SELECT p.record_id <include refid="libraryVisible"/> ORDER BY p.record_id</select>
+  <select id="scopedCandidates" resultType="long">
+    SELECT p.record_id
+    <choose><when test="libraryWide"><include refid="libraryVisible"/></when><otherwise><include refid="visible"/></otherwise></choose>
+    <if test="recordType != null and recordType != ''">AND p.record_type=#{recordType}</if>
+    <if test="compiledOnly">AND EXISTS(SELECT 1 FROM wiki_page cw WHERE cw.user_id=p.user_id AND cw.record_id=p.record_id AND cw.compiled)</if>
+    ORDER BY p.record_id
+  </select>
+  <select id="libraryVisibleRecord" resultType="boolean">
+    SELECT EXISTS(SELECT 1 <include refid="libraryVisible"/> AND p.record_id=#{recordId})
+  </select>
+  <sql id="documentListing">
+    <choose>
+      <when test="libraryWide"><include refid="libraryVisible"/></when>
+      <otherwise><include refid="visible"/></otherwise>
+    </choose>
+    <if test="query != null and query != ''">
+      AND position(lower(#{query}) in lower(coalesce(p.title,'') || ' ' || p.content)) > 0
+    </if>
+  </sql>
+  <select id="libraryDocuments" resultType="com.desktopcat.server.wiki.WikiModels$DocumentSummary">
+    SELECT p.record_id,p.title,left(p.content,160) AS excerpt,p.version,p.updated_at
+    <include refid="documentListing"/> ORDER BY p.updated_at DESC,p.record_id DESC LIMIT #{limit} OFFSET #{offset}
+  </select>
+  <select id="libraryDocumentCount" resultType="int">SELECT count(*) <include refid="documentListing"/></select>
+  <insert id="enrollKnowledgeRecord">
+    INSERT INTO wiki_page(user_id,record_id,project,slug,kind)
+    SELECT user_id,record_id,'desktop-cat','records/' || record_id,'TOPIC'
+    FROM personal_record WHERE user_id=#{userId} AND record_id=#{recordId} AND deleted_at IS NULL AND rag_enabled
+    ON CONFLICT(record_id) DO NOTHING
+  </insert>
+  <select id="sourceDependsOn" resultType="boolean">
+    WITH RECURSIVE dependencies(id) AS (
+      SELECT #{sourceId}::bigint
+      UNION
+      SELECT s.source_record_id FROM wiki_source s JOIN dependencies d ON d.id=s.page_record_id WHERE s.user_id=#{userId}
+    ) SELECT EXISTS(SELECT 1 FROM dependencies WHERE id=#{recordId})
+  </select>
+</mapper>
