@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.desktopcat.server.agent.dao.AgentEventDao">
+  <insert id="insert" useGeneratedKeys="true" keyProperty="eventId" keyColumn="event_id">
+    INSERT INTO agent_event(run_id,user_id,type,payload)
+    VALUES(CAST(#{runId} AS uuid),#{userId},#{type},CAST(#{payloadJson} AS jsonb))
+  </insert>
+  <select id="selectAfter" resultType="com.desktopcat.server.agent.dao.AgentEventDO">
+    SELECT event_id,run_id::text AS run_id,user_id,type,payload::text AS payload_json,created_at
+    FROM agent_event WHERE user_id=#{userId} AND run_id=CAST(#{runId} AS uuid) AND event_id &gt; #{afterEventId}
+    ORDER BY event_id LIMIT 200
+  </select>
+</mapper>

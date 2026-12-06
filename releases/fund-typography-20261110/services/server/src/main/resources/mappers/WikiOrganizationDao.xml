@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.desktopcat.server.wiki.WikiOrganizationDao">
+  <select id="task" resultType="com.desktopcat.server.wiki.WikiOrganizationModels$Task">
+    SELECT task_id::text,user_id,mode,record_type,topic,status,target_id,target_version,error,created_at,updated_at
+    FROM wiki_organization_task WHERE user_id=#{userId} AND task_id=#{taskId}::uuid
+    <if test="lock">FOR UPDATE</if>
+  </select>
+  <select id="recent" resultType="com.desktopcat.server.wiki.WikiOrganizationModels$Task">
+    SELECT task_id::text,user_id,mode,record_type,topic,status,target_id,target_version,error,created_at,updated_at
+    FROM wiki_organization_task WHERE user_id=#{userId} ORDER BY created_at DESC LIMIT 20
+  </select>
+  <insert id="insert">
+    INSERT INTO wiki_organization_task(task_id,user_id,mode,record_type,topic,status,target_id,target_version)
+    VALUES(#{taskId}::uuid,#{userId},#{mode},#{recordType},#{topic},#{status},#{targetId},#{targetVersion})
+  </insert>
+  <insert id="addSource">
+    INSERT INTO wiki_organization_source(task_id,user_id,record_id,version) VALUES(#{taskId}::uuid,#{userId},#{recordId},#{version})
+  </insert>
+  <select id="sources" resultType="com.desktopcat.server.wiki.WikiOrganizationModels$SourceSnapshot">
+    SELECT record_id,version FROM wiki_organization_source WHERE user_id=#{userId} AND task_id=#{taskId}::uuid ORDER BY record_id
+  </select>
+  <select id="results" resultType="long">
+    SELECT record_id FROM wiki_organization_result WHERE user_id=#{userId} AND task_id=#{taskId}::uuid ORDER BY record_id
+  </select>
+  <insert id="addResult">
+    INSERT INTO wiki_organization_result(task_id,user_id,record_id) VALUES(#{taskId}::uuid,#{userId},#{recordId})
+  </insert>
+  <update id="status">
+    UPDATE wiki_organization_task SET status=#{status},error=#{error},updated_at=CURRENT_TIMESTAMP
+    WHERE user_id=#{userId} AND task_id=#{taskId}::uuid
+  </update>
+  <update id="usage">
+    UPDATE wiki_organization_task SET model=#{model},input_tokens=#{input},output_tokens=#{output}
+    WHERE user_id=#{userId} AND task_id=#{taskId}::uuid
+  </update>
+  <select id="usageInfo" resultType="map">
+    SELECT coalesce(model,'') AS model,coalesce(input_tokens,0) AS "inputTokens",coalesce(output_tokens,0) AS "outputTokens"
+    FROM wiki_organization_task WHERE user_id=#{userId} AND task_id=#{taskId}::uuid
+  </select>
+  <select id="options" resultType="com.desktopcat.server.wiki.WikiOrganizationModels$SourceOption">
+    SELECT p.record_id,coalesce(p.title,'未命名文章') AS title,p.record_type,p.version,length(p.content) AS characters,
+      NOT EXISTS(SELECT 1 FROM wiki_source s JOIN wiki_page w ON w.record_id=s.page_record_id AND w.user_id=s.user_id
+        JOIN personal_record r ON r.record_id=w.record_id AND r.user_id=w.user_id
+        WHERE s.user_id=p.user_id AND s.source_record_id=p.record_id AND s.source_version=p.version
+          AND w.compiled AND r.deleted_at IS NULL AND r.rag_enabled) AS needs_organization
+    FROM personal_record p LEFT JOIN wiki_page w ON w.record_id=p.record_id AND w.user_id=p.user_id
+    WHERE p.user_id=#{userId} AND p.deleted_at IS NULL AND p.rag_enabled AND NOT coalesce(w.compiled,FALSE)
+    <if test="recordType != null and recordType != ''">AND p.record_type=#{recordType}</if>
+    ORDER BY needs_organization DESC,p.updated_at DESC,p.record_id DESC LIMIT 200
+  </select>
+  <update id="markCompiled">UPDATE wiki_page SET compiled=TRUE WHERE user_id=#{userId} AND record_id=#{recordId}</update>
+  <select id="lockRecords" resultType="long">
+    SELECT record_id FROM personal_record WHERE user_id=#{userId} AND record_id IN
+    <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    ORDER BY record_id FOR UPDATE
+  </select>
+</mapper>
