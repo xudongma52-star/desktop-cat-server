@@ -1,0 +1,145 @@
+/* 内页采用同一套纸面与墨色；所有视觉规则都限定在内页，首页保留独立场景。 */
+.corner-inner {
+  --inner-serif: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', 'SimSun', serif;
+  --ink: #30332c;
+  --corner-ink: #30332c;
+  --muted: #75776c;
+  --green: #4b5545;
+  --green-dark: #343e30;
+  --paper: #f5f2e9;
+  --line: #d4d0c3;
+  font-size: 14px;
+}
+.corner-inner .corner-atmosphere { background: #f2efe6; }
+.corner-inner .corner-surface { opacity: .035; }
+.corner-inner .corner-navigation { background: #2c322b; }
+.corner-inner .corner-header { min-height: 96px; border-color: var(--line); }
+.corner-inner .corner-header::before { background: #f2efe6; opacity: .97; }
+.corner-inner .corner-brand { font-family: var(--inner-serif); font-size: 19px; }
+
+.corner-inner .corner-return, .corner-inner .corner-header-actions { font-size: 13px; }
+
+/* 离场内容仍参与高度计算，新页同时入场，不用绝对定位或动画高度。 */
+.corner-app .site-main { display: grid; align-content: start; align-items: start; }
+.corner-app .site-main > * { grid-area: 1 / 1; min-width: 0; width: 100%; }
+html:has(.corner-inner) { scroll-behavior: auto; }
+.corner-inner .site-main { min-height: calc(100svh - 220px); }
+.corner-inner .content-page { padding-top: 50px; }
+.corner-inner .page-heading { padding-bottom: 34px; }
+.corner-inner :is(.page-heading, .editor-heading) h1 {
+  color: var(--ink); font-family: var(--inner-serif); font-size: clamp(34px, 3.6vw, 54px);
+  font-weight: 400; line-height: 1.4; letter-spacing: -.04em; text-wrap: balance;
+}
+.corner-inner :is(.page-heading, .editor-heading) p:not(.eyebrow) { font-size: 14px; color: #75776b; }
+.corner-inner .eyebrow { color: #898572; font-size: 10px; font-weight: 500; letter-spacing: .18em; }
+.corner-inner h2 { font-family: var(--inner-serif); font-weight: 400; font-size: 25px; }
+.corner-inner h3 { font-family: var(--inner-serif); font-weight: 400; }
+.corner-inner :is(.button, button):not(.corner-menu-toggle, .reminder-check, .knowledge-chat-menu-toggle) { border-radius: 2px; box-shadow: none; font-weight: 400; }
+.corner-inner :is(.button, button):not(.corner-menu-toggle, .reminder-check, .knowledge-chat-menu-toggle):active { transform: translateY(1px); }
+.corner-inner :is(input, textarea, select):not([type='checkbox'], [type='radio']) {
+  border-color: #cfccbf; border-radius: 2px; background: #f9f7f0; color: var(--ink);
+  font-weight: 400; transition: border-color .25s, background-color .25s;
+}
+.corner-inner :is(input, textarea, select):focus { border-color: #7d836a; outline: 2px solid #b9bea451; }
+.corner-inner :is(input, textarea)::placeholder { color: #99988a; }
+.corner-inner :is(.state-panel, .empty-message, .inline-alert) { border-radius: 2px; }
+.corner-inner .state-panel { background: #eae7dc; color: #737566; }
+
+
+/* 写作与阅读用整张纸面，减少一层层套住内容的卡片。 */
+.corner-inner .narrow-page { width: min(880px, 100%); }
+.corner-inner :is(.editor-shell, .record-detail) { padding: 30px 0 40px; border: 0; border-top: 1px solid #a6a595; border-radius: 0; background: transparent; }
+.corner-inner .breadcrumb { margin-bottom: 28px; color: #7d806e; font-size: 12px; }
+.corner-inner .editor-heading { padding-bottom: 30px; margin-bottom: 30px; border-color: var(--line); }
+.corner-inner .record-form { gap: 26px; }
+.corner-inner .field { gap: 10px; color: #555b4d; font-size: 13px; font-weight: 400; }
+.corner-inner .field > small { color: #858674; font-size: 11px; }
+.corner-inner .field-count { font-size: 10px; }
+.corner-inner .record-form input { min-height: 48px; }
+.corner-inner .record-form textarea { min-height: 350px; padding: 22px; font-size: 16px; line-height: 2; }
+.corner-inner .record-form textarea[rows='3'] { min-height: 120px; }
+.corner-inner .record-form input[placeholder='给今天起一个名字'] { font-family: var(--inner-serif); font-size: 22px; }
+.corner-inner .body-preview { min-height: 350px; padding: 22px; border-radius: 2px; background: #f9f7f0; }
+.corner-inner .body-preview { animation: inner-content-in .35s ease-out; }
+.corner-inner .toggle-field { border-radius: 2px; border-color: var(--line); background: transparent; }
+.corner-inner .toggle-field strong { font-weight: 500; font-size: 12px; }
+.corner-inner .toggle-field small { font-size: 11px; }
+.corner-inner .record-detail h1 { max-width: 22em; font-family: var(--inner-serif); font-size: clamp(28px, 3.2vw, 44px); font-weight: 400; line-height: 1.65; letter-spacing: -.03em; }
+.corner-inner .record-detail header, .corner-inner .detail-footer { border-color: var(--line); }
+.corner-inner .record-content { padding: 40px 0 55px; color: #3e4238; font-size: 16px; line-height: 2; }
+.corner-inner .record-content h1, .corner-inner .record-content h2 { font-family: var(--inner-serif); }
+.corner-inner .record-content :is(pre, code, blockquote, th) { border-radius: 2px; background: #e9e6da; }
+.corner-inner .detail-times { font-size: 11px; }
+.corner-inner .type-chip { border-radius: 2px; background: #e7e7da; font-size: 11px; }
+
+/* 知识对话与生活页共用克制的分栏、细线和留白。 */
+.corner-inner .knowledge-chat-shell { border: 0; border-top: 1px solid #a6a595; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; }
+.corner-inner .knowledge-chat-sidebar { padding: 24px 18px 24px 0; border-color: var(--line); background: transparent; }
+.corner-inner .knowledge-new-chat { min-height: 44px; font-size: 12px; }
+.corner-inner .knowledge-chat-item { border-radius: 0; min-height: 64px; padding-block: 14px; }
+.corner-inner .knowledge-chat-row.active .knowledge-chat-item { border-color: transparent; background: #e3e4d6; }
+.corner-inner .knowledge-chat-item:hover { border-color: transparent; background: #e9e8dc; }
+.corner-inner .knowledge-chat-item strong { font-size: 13px; font-weight: 400; }
+.corner-inner .knowledge-chat-item time { color: #8b8d7e; font-size: 10px; }
+.corner-inner .knowledge-conversation { padding: 28px 0 28px 36px; }
+.corner-inner .knowledge-conversation-heading { border-color: var(--line); }
+.corner-inner .knowledge-conversation-heading > div { min-width: 0; }
+.corner-inner .knowledge-conversation-heading > span { flex-shrink: 0; white-space: nowrap; }
+.corner-inner .knowledge-conversation-heading h2 { font-size: 26px; }
+.corner-inner .knowledge-welcome h3 { font-size: 29px; }
+.corner-inner .knowledge-welcome p { font-size: 13px; line-height: 1.9; }
+.corner-inner .knowledge-welcome > span { background: transparent; border: 1px solid #b6b9a7; }
+.corner-inner .knowledge-message { max-width: 92%; border-radius: 2px; padding: 20px; }
+.corner-inner .knowledge-message.assistant { border-color: #d9d9cb; background: #ececdf; }
+.corner-inner .knowledge-message.user { background: #505a48; }
+.corner-inner .knowledge-message > p { font-family: inherit; font-size: 15px; line-height: 1.95; }
+.corner-inner .knowledge-message-meta { font-size: 11px; }
+.corner-inner .knowledge-composer { border-radius: 2px; border-color: #bfc2ae; background: #f8f6ed; }
+.corner-inner .knowledge-composer textarea { border: 0; background: transparent; font-size: 14px; }
+.corner-inner .knowledge-match-card { border-radius: 2px; background: #f5f3ea; }
+.corner-inner .knowledge-match-card blockquote { font-size: 14px; }
+.corner-inner .knowledge-version { background: transparent; border-radius: 0; border-width: 0 0 1px; }
+.corner-inner :is(.knowledge-manage-dialog, .library-rename-dialog) { border-radius: 3px; background: #f5f2e9; }
+.corner-inner :is(.reminder-editor, .reminder-list-panel, .emotion-panel) { border: 0; border-top: 1px solid #aaa996; border-radius: 0; padding: 30px 0; background: transparent; }
+.corner-inner .reminder-hero-icon { background: transparent; border-radius: 0; transform: none; filter: grayscale(1); opacity: .55; }
+.corner-inner .reminder-cat-doodle { background: transparent; border-radius: 0; }
+.corner-inner .reminder-tabs { border-bottom: 1px solid var(--line); border-radius: 0; padding: 0; background: transparent; }
+.corner-inner .reminder-tabs button { padding: 12px 15px; }
+.corner-inner .reminder-tabs button.active { color: #414c38; background: #e4e6d7; }
+.corner-inner .reminder-list li { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 20px 0; background: transparent; }
+.corner-inner .reminder-copy strong { font-size: 16px; font-weight: 400; }
+.corner-inner .reminder-copy time { font-size: 11px; }
+.corner-inner .reminder-status { border-radius: 0; }
+.corner-inner .emotion-heading > time { border-radius: 0; border-bottom: 1px solid var(--line); background: transparent; }
+.corner-inner .emotion-timeline p { padding: 18px 22px; border-radius: 0; background: #e9e9dc; font-size: 16px; line-height: 1.95; }
+.corner-inner .emotion-timeline time { font-size: 12px; }
+.corner-app.corner-inner :is(.capture-page, .organize-page) { padding: 50px 0 80px; color: var(--ink); }
+.corner-inner :is(.capture-page, .organize-page) .page-heading { display: block; margin-bottom: 0; }
+.corner-app.corner-inner :is(.capture-form, .capture-card, .day-panel, .article-panel) { border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 26px 0; background: transparent; box-shadow: none; }
+.corner-inner .capture-form { border-top-color: #a6a595; }
+.corner-inner .capture-form textarea { min-height: 150px; font-size: 16px; line-height: 1.9; }
+.corner-inner .capture-content { font-size: 16px; line-height: 1.95; }
+.corner-inner :is(.capture-page, .organize-page) button { border-color: #b6b9a7; background: #e7e7da; color: #48513d; }
+.corner-inner .capture-page .form-footer button { background: var(--green); color: #fff; }
+
+@media (min-width: 1600px) { .corner-inner { padding-inline: max(5vw, calc((100vw - 1500px) / 2)); } }
+@media (max-width: 700px) {
+  .corner-inner { padding-inline: 22px; }
+  .corner-inner .corner-header { min-height: 82px; gap: 14px; }
+  .corner-inner .corner-brand { font-size: 16px; }
+  .corner-inner .corner-return { display: none; }
+  .corner-inner .corner-header-actions { gap: 16px; }
+  .corner-inner .content-page { padding-top: 30px; }
+  .corner-inner :is(.page-heading, .editor-heading) h1 { font-size: 34px; }
+  .corner-inner :is(.page-heading, .editor-heading) p:not(.eyebrow) { font-size: 12px; }
+  .corner-inner .knowledge-chat-sidebar { padding: 16px 0; }
+  .corner-inner .knowledge-conversation { padding: 24px 0; }
+  .corner-inner .knowledge-conversation-heading h2 { font-size: 23px; }
+  .corner-inner .knowledge-welcome { padding: 30px 6px; }
+  .corner-inner .knowledge-message { max-width: 100%; padding: 15px; }
+  .corner-inner :is(.capture-page, .organize-page) { padding-top: 30px; }
+  .corner-inner .record-form textarea { padding: 16px; }
+  
+}
+@media (prefers-reduced-motion: reduce) { .corner-inner *, .corner-inner *::before, .corner-inner *::after { scroll-behavior: auto; transition-duration: 0s !important; animation-duration: 0s !important; } }
+@keyframes inner-content-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }

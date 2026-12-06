@@ -1,0 +1,19 @@
+[Unit]
+Description=Desktop Cat public source backup receipt (read-only)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I -B /opt/desktop-cat/app/code-backup/public_receipt.py
+StandardOutput=truncate:/run/desktop-cat-code-receipt.json
+UMask=0077
+ProtectSystem=strict
+ProtectHome=yes
+PrivateNetwork=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH
+TemporaryFileSystem=/opt/desktop-cat:ro
+BindReadOnlyPaths=/opt/desktop-cat/app/code-backup
+BindReadOnlyPaths=/opt/desktop-cat/releases
+BindReadOnlyPaths=/opt/desktop-cat/backups/agent-phase1-20261013-153535/release.tar.gz
+InaccessiblePaths=-/var/lib/docker -/www -/run/docker.sock
